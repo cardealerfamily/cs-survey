@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="referrer" content="no-referrer">
+<script>window.CS_API='https://script.google.com/macros/s/AKfycbxkUp0b79IvbqQ6Tl6bkYIub7Kh3Upb2U0hdO5ZGOmhCDbbTk9bVYjgStObpUDk1Lzv3A/exec';</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ご来店アンケート</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#1d2330; --sub:#5b6475; --line:#dfe3ea; --accent:#1f4e8c; --accent-soft:#e8eff8;
+    --warn-soft:#fff4e5; --err:#b3261e; --radius:16px; --star:#e0a100; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif; -webkit-text-size-adjust:100%; }
+  /* 日本語の改行位置を自然に（対応ブラウザでは文節で折り返す） */
+  body { line-break:strict; overflow-wrap:anywhere; word-break:normal; }
+  .wrap { max-width:540px; margin:0 auto; padding:20px 16px 140px; }
+  header { text-align:center; margin:8px 0 18px; }
+  .company { font-size:13px; color:var(--sub); letter-spacing:.05em; }
+  .store { font-size:20px; font-weight:700; margin-top:4px; line-height:1.4; word-break:auto-phrase; }
+  .kindtag { display:inline-block; margin-top:8px; font-size:12px; font-weight:700; color:var(--accent); background:var(--accent-soft); border-radius:999px; padding:3px 12px; }
+  .greet { text-align:center; color:var(--sub); font-size:14px; margin:0 0 14px; line-height:1.7; word-break:auto-phrase; }
+  .card { background:var(--card); border-radius:var(--radius); padding:20px 16px; margin-bottom:14px; box-shadow:0 1px 3px rgba(20,30,50,.06);
+    border:2px solid transparent; transition:border-color .2s; }
+  .card.missing { border-color:var(--err); }
+  .card.hidden { display:none; }
+  .card.appear { animation:fade .25s ease-out; }
+  @keyframes fade { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  /* 質問番号と「必須／任意」は質問文の上の行にまとめ、文字のずれや途中での改行を防ぎます */
+  .qhead { display:flex; align-items:center; gap:8px; min-height:20px; margin-bottom:6px; }
+  .card.main .qhead { justify-content:center; }
+  .qno { font-size:12px; color:var(--accent); font-weight:700; letter-spacing:.05em; }
+  .req, .opt { display:inline-flex; align-items:center; height:20px; font-size:11px; font-weight:700; border-radius:4px; padding:0 7px; white-space:nowrap; line-height:1; }
+  .req { color:#fff; background:var(--err); }
+  .opt { color:var(--sub); border:1px solid var(--line); font-weight:400; }
+  .qtext { font-size:17px; font-weight:700; line-height:1.6; margin:0 0 16px; word-break:auto-phrase; }
+  .card.main .qtext { font-size:19px; text-align:center; }
+
+  /* 段階評価（共通） */
+  .scale { display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:6px; }
+  .scale button { font:inherit; color:var(--ink); background:#fff; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:transform .1s, background .15s; }
+  .scale button:active { transform:scale(.96); }
+  .ends { display:flex; justify-content:space-between; gap:12px; font-size:11px; color:var(--sub); margin-top:7px; line-height:1.4; }
+  .ends span:last-child { text-align:right; }
+  .picked { text-align:center; font-size:13px; color:var(--accent); font-weight:700; min-height:1.4em; margin-top:8px; }
+  /* 顔（ポップ） */
+  .s-face button { border:2px solid var(--line); border-radius:14px; padding:10px 0 8px; display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0; }
+  .s-face .e { font-size:30px; line-height:1; }
+  .s-face.n7 .e { font-size:24px; }
+  .s-face .l { font-size:11px; color:var(--sub); line-height:1.25; min-height:2.5em; display:flex; align-items:center; justify-content:center; text-align:center; padding:0 2px; word-break:keep-all; overflow-wrap:anywhere; }
+  .s-face button[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); }
+  .s-face button[aria-pressed="true"] .l { color:var(--accent); font-weight:700; }
+  /* 数字（シンプル） */
+  .s-number button { border:1.5px solid var(--line); border-radius:10px; padding:12px 0 9px; display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
+  .s-number .d { font-size:20px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
+  .s-number .l { font-size:10.5px; color:var(--sub); line-height:1.25; min-height:2.5em; display:flex; align-items:center; text-align:center; padding:0 2px; word-break:keep-all; overflow-wrap:anywhere; }
+  .s-number button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .s-number button[aria-pressed="true"] .l { color:#e6edf7; }
+  /* 星（シンプル） */
+  .s-star { gap:2px; }
+  .s-star button { border:0; background:none; padding:4px 0; font-size:36px; line-height:1; color:#d3d8e0; }
+  .s-star.n7 button { font-size:30px; }
+  .s-star button.on { color:var(--star); }
+
+  .nps { display:grid; grid-template-columns:repeat(11, minmax(0, 1fr)); gap:3px; }
+  .nps button { border:1.5px solid var(--line); background:#fff; border-radius:8px; padding:10px 0; font:inherit; font-size:14px; cursor:pointer;
+    color:var(--ink); -webkit-tap-highlight-color:transparent; min-width:0; }
+  .nps button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+  .choices { display:grid; gap:8px; }
+  .choice { border:1.5px solid var(--line); background:#fff; border-radius:12px; padding:13px 14px; font:inherit; font-size:15px; text-align:left;
+    cursor:pointer; color:var(--ink); display:flex; align-items:center; gap:10px; -webkit-tap-highlight-color:transparent; line-height:1.5; }
+  .choice .mk { width:20px; height:20px; border:2px solid #b5bdc9; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; }
+  .choice.multi .mk { border-radius:5px; }
+  .choice[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); }
+  .choice[aria-pressed="true"] .mk { border-color:var(--accent); background:var(--accent); }
+  .choice[aria-pressed="true"] .mk::after { content:"✓"; color:#fff; font-size:13px; font-weight:700; }
+  .yn { grid-template-columns:1fr 1fr; }
+  .kinds { display:grid; gap:10px; }
+  .kinds button { border:2px solid var(--line); background:#fff; border-radius:14px; padding:18px 16px; font:inherit; text-align:left; cursor:pointer; color:var(--ink); }
+  .kinds button b { display:block; font-size:17px; margin-bottom:3px; }
+  .kinds button span { font-size:13px; color:var(--sub); }
+  .kinds button:active { border-color:var(--accent); background:var(--accent-soft); }
+  select, textarea, input[type=text] { width:100%; font:inherit; font-size:16px; color:var(--ink); border:1.5px solid var(--line); border-radius:10px;
+    padding:12px; background:#fff; }
+  textarea { min-height:96px; resize:vertical; }
+  select:focus, textarea:focus, input:focus { outline:none; border-color:var(--accent); }
+  .contact { background:var(--warn-soft); }
+  .check { display:flex; gap:10px; align-items:flex-start; font-size:15px; cursor:pointer; font-weight:700; line-height:1.5; }
+  .check input { width:22px; height:22px; margin:1px 0 0; accent-color:var(--accent); flex:none; }
+  .cfields { display:none; margin-top:14px; gap:10px; }
+  .cfields.show { display:grid; }
+  .fine { font-size:12px; color:var(--sub); line-height:1.6; margin:10px 0 0; }
+  .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:rgba(245,246,248,.96); border-top:1px solid var(--line);
+    padding:10px 16px calc(12px + env(safe-area-inset-bottom)); display:none; }
+  .bar.show { display:block; }
+  .bar .in { max-width:540px; margin:0 auto; }
+  .progress { height:4px; background:var(--line); border-radius:2px; overflow:hidden; margin-bottom:8px; }
+  .progress i { display:block; height:100%; background:var(--accent); width:0; transition:width .25s; }
+  .btn { width:100%; border:0; border-radius:12px; background:var(--accent); color:#fff; font:inherit; font-size:17px; font-weight:700; padding:15px; cursor:pointer; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .err { color:var(--err); font-size:13px; text-align:center; margin:0 0 6px; min-height:1em; }
+  .center { text-align:center; padding:40px 14px; }
+  .done-icon { font-size:54px; margin-bottom:10px; }
+  .center h1 { font-size:20px; margin:0 0 12px; line-height:1.5; word-break:auto-phrase; }
+  .center p { color:var(--sub); line-height:1.8; margin:0; word-break:auto-phrase; }
+  .link { background:none; border:0; color:var(--accent); font:inherit; text-decoration:underline; margin-top:16px; cursor:pointer; }
+  .demo { background:#333; color:#fff; font-size:12px; text-align:center; padding:6px; }
+  footer { text-align:center; font-size:11px; color:var(--sub); margin-top:6px; }
+  @media (max-width: 360px) {
+    .wrap { padding-left:10px; padding-right:10px; }
+    .card { padding:18px 12px; }
+    .scale { gap:4px; }
+    .s-face .e { font-size:26px; }
+    .s-face .l, .s-number .l { font-size:10px; letter-spacing:-.03em; padding:0 1px; }
+    .nps button { font-size:13px; padding:9px 0; }
+  }
+</style>
+</head>
+<body>
+<script type="application/json" id="boot"></script>
+<div id="demoBanner" class="demo" hidden>プレビュー表示です（回答は保存されません）</div>
+<div class="wrap" id="wrap"></div>
+<div class="bar" id="bar"><div class="in">
+  <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+  <p class="err" id="formErr" role="alert"></p>
+  <button type="button" class="btn" id="submitBtn">送信する</button>
+</div></div>
+
+<script>
+/* 起動：GASが埋め込んだデータ → なければ外部ページ用API（window.CS_API）から取得 → どちらもなければ見本 */
+(function () {
+  var API = window.CS_API || '';
+  var B0 = null;
+  try { B0 = JSON.parse(document.getElementById('boot').textContent); } catch (e) { B0 = null; }
+  if (B0 || !API) { csMain(B0, ''); return; }
+  var w = document.getElementById('wrap');
+  w.innerHTML = '<div class="card center"><p>読み込んでいます…</p></div>';
+  var q = new URLSearchParams(location.search);
+  var url = API + '?api=boot&s=' + encodeURIComponent(q.get('s') || '') + '&t=' + encodeURIComponent(q.get('t') || '') + '&k=' + encodeURIComponent(q.get('k') || '');
+  fetch(url, { credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (b) {
+    w.innerHTML = ''; csMain(b, API);
+  }).catch(function () {
+    w.innerHTML = ''; csMain({ ok: false, message: '読み込めませんでした。電波の良い場所で、もう一度QRコードを読み取ってください。' }, API);
+  });
+})();
+
+function csMain(B, API) {
+  'use strict';
+  var LABELS = {
+    3: ['不満', 'ふつう', '満足'],
+    4: ['不満', 'やや不満', '満足', '大変満足'],
+    5: ['不満', 'やや不満', 'ふつう', '満足', '大変満足'],
+    7: ['非常に不満', '不満', 'やや不満', 'ふつう', 'やや満足', '満足', '非常に満足']
+  };
+  var FACES = { 3: ['🙁', '😐', '😄'], 4: ['😞', '🙁', '🙂', '😄'], 5: ['😞', '🙁', '😐', '🙂', '😄'], 7: ['😣', '😞', '🙁', '😐', '🙂', '😊', '😄'] };
+  var KIND_INFO = {
+    sales: { tag: 'ご購入・ご納車のお客様', title: 'お車のご購入・ご納車', sub: '新車・中古車のご購入、ご納車でご来店の方' },
+    service: { tag: '点検・修理のお客様', title: '点検・修理・車検', sub: '整備・点検・修理・車検でご来店の方' }
+  };
+  var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+  if (!B) { B = demoBoot(); document.getElementById('demoBanner').hidden = false; }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var wrap = $('wrap');
+  var ans = {}, cards = {}, mainQ = null, QS = [], cc = null;
+  var STYLE = /^数字/.test(B.style || '') ? 'number' : /^星/.test(B.style || '') ? 'star' : 'face';
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  if (!B.ok) {
+    var c = el('div', 'card center'); c.appendChild(el('p', '', B.message)); wrap.appendChild(c);
+    return;
+  }
+
+  /* ---- 重複回答の防止（同じスマホ・同じ店舗） ---- */
+  var DUP_KEY = 'cs_done_' + B.storeCode;
+  try {
+    var last = Number(localStorage.getItem(DUP_KEY) || 0);
+    if (B.dupHours > 0 && last && Date.now() - last < B.dupHours * 3600000) {
+      var d = el('div', 'card center');
+      d.appendChild(el('div', 'done-icon', '😊'));
+      d.appendChild(el('h1', '', 'ご回答ありがとうございました'));
+      d.appendChild(el('p', '', 'このスマートフォンからは、すでにご回答いただいています。'));
+      var again = el('button', 'link', '別の日のご来店について回答する');
+      again.onclick = function () { localStorage.removeItem(DUP_KEY); location.reload(); };
+      d.appendChild(again);
+      wrap.appendChild(d);
+      return;
+    }
+  } catch (e) { /* 保存できない端末では制限しない */ }
+
+  $('submitBtn').addEventListener('click', submit);
+  if (B.kind && KIND_INFO[B.kind]) buildForm(B.kind);
+  else chooseKind();
+
+  /* ---- QRに区分が無いときだけ：ご来店の目的を選んでもらう ---- */
+  function chooseKind() {
+    wrap.innerHTML = '';
+    wrap.appendChild(headerEl(''));
+    var card = el('div', 'card');
+    var qt = el('div', 'qtext', '本日のご来店について教えてください');
+    card.appendChild(qt);
+    var box = el('div', 'kinds');
+    ['sales', 'service'].forEach(function (k) {
+      var b = el('button'); b.type = 'button';
+      b.appendChild(el('b', '', KIND_INFO[k].title)); b.appendChild(el('span', '', KIND_INFO[k].sub));
+      b.onclick = function () { buildForm(k); window.scrollTo(0, 0); };
+      box.appendChild(b);
+    });
+    card.appendChild(box);
+    wrap.appendChild(card);
+  }
+
+  function headerEl(kind) {
+    var hd = el('header');
+    hd.appendChild(el('div', 'company', B.company));
+    hd.appendChild(el('div', 'store', B.storeName));
+    if (kind) hd.appendChild(el('div', 'kindtag', KIND_INFO[kind].tag));
+    return hd;
+  }
+
+  /* ---- 画面の組み立て ---- */
+  function buildForm(kind) {
+    B.kind = kind;
+    var label = (B.kinds || {})[kind] || '';
+    QS = B.questions.filter(function (q) { return !q.target || q.target === '共通' || q.target === label; });
+    wrap.innerHTML = ''; ans = {}; cards = {}; mainQ = null;
+    wrap.appendChild(headerEl(kind));
+    if (B.greeting) wrap.appendChild(el('p', 'greet', B.greeting));
+
+    var form = el('div');
+    wrap.appendChild(form);
+    QS.forEach(function (q) {
+      if (q.main) mainQ = q;
+      var card = el('div', 'card' + (q.main ? ' main' : '') + (q.condition !== 'always' ? ' hidden' : ''));
+      var head = el('div', 'qhead');
+      head.appendChild(el('span', 'qno', ''));
+      head.appendChild(el('span', q.required ? 'req' : 'opt', q.required ? '必須' : '任意'));
+      card.appendChild(head);
+      card.appendChild(el('div', 'qtext', q.text));
+      card.appendChild(buildInput(q));
+      cards[q.id] = card;
+      form.appendChild(card);
+    });
+
+    if (B.staff.length || B.presetStaff) {
+      var sc = el('div', 'card');
+      var sh = el('div', 'qhead'); sh.appendChild(el('span', 'opt', '任意')); sc.appendChild(sh);
+      sc.appendChild(el('div', 'qtext', '担当したスタッフ'));
+      var sel = el('select'); sel.id = 'staff';
+      var o0 = el('option', '', 'わからない・選ばない'); o0.value = ''; sel.appendChild(o0);
+      var names = B.staff.slice();
+      if (B.presetStaff && names.indexOf(B.presetStaff) < 0) names.push(B.presetStaff);
+      names.forEach(function (n) { var o = el('option', '', n); o.value = n; sel.appendChild(o); });
+      sel.value = B.presetStaff || '';
+      sc.appendChild(sel);
+      form.appendChild(sc);
+    }
+
+    cc = el('div', 'card contact hidden');
+    cc.innerHTML = '<label class="check"><input type="checkbox" id="wantsContact"><span>店舗の責任者からの連絡を希望する</span></label>' +
+      '<div class="cfields" id="cfields"><input type="text" id="cname" maxlength="50" autocomplete="name" placeholder="お名前（任意）">' +
+      '<input type="text" id="ccontact" maxlength="100" autocomplete="tel" placeholder="お電話番号 または メールアドレス"></div>' +
+      '<p class="fine">いただいたお名前・ご連絡先は、このご意見への対応のためだけに使い、一定期間が過ぎたら削除します。</p>';
+    if (B.contactEnabled) form.appendChild(cc);
+    var hp = el('div', 'hp'); hp.setAttribute('aria-hidden', 'true');
+    hp.innerHTML = '<input type="text" id="website" tabindex="-1" autocomplete="off">';
+    form.appendChild(hp);
+    wrap.appendChild(el('footer', '', '回答は匿名です（ご連絡を希望された場合を除く）'));
+
+    if ($('wantsContact')) $('wantsContact').addEventListener('change', function () { $('cfields').classList.toggle('show', this.checked); });
+    numberCards();
+    $('bar').classList.toggle('show', !mainQ);
+    updateProgress();
+  }
+
+  function buildInput(q) {
+    var box;
+    if (q.type === 'rating') {
+      var n = LABELS[q.scale] ? q.scale : 5;
+      var labels = q.labels && q.labels.length === n ? q.labels : LABELS[n];
+      var showInside = n <= 5 && STYLE !== 'star';
+      box = el('div');
+      var g = el('div', 'scale s-' + STYLE + ' n' + n);
+      g.style.setProperty('--n', n);
+      var picked = el('div', 'picked');
+      for (var i = 1; i <= n; i++) (function (v) {
+        var b = el('button'); b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', v + '　' + labels[v - 1]);
+        if (STYLE === 'face') { b.appendChild(el('span', 'e', FACES[n][v - 1])); if (showInside) b.appendChild(el('span', 'l', labels[v - 1])); }
+        else if (STYLE === 'number') { b.appendChild(el('span', 'd', String(v))); if (showInside) b.appendChild(el('span', 'l', labels[v - 1])); }
+        else { b.textContent = '★'; }
+        b.onclick = function () {
+          Array.prototype.forEach.call(g.children, function (x, j) {
+            x.setAttribute('aria-pressed', String(j === v - 1));
+            if (STYLE === 'star') x.classList.toggle('on', j < v);
+          });
+          if (!showInside) picked.textContent = labels[v - 1];
+          setAns(q, v);
+        };
+        g.appendChild(b);
+      })(i);
+      box.appendChild(g);
+      if (!showInside) {
+        var ends = el('div', 'ends'); ends.appendChild(el('span', '', labels[0])); ends.appendChild(el('span', '', labels[n - 1]));
+        box.appendChild(ends); box.appendChild(picked);
+      }
+    } else if (q.type === 'nps') {
+      box = el('div');
+      var gn = el('div', 'nps');
+      for (var k = 0; k <= 10; k++) (function (v) {
+        var b = el('button', '', String(v)); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+        b.onclick = function () { pressOne(gn, b); setAns(q, v); };
+        gn.appendChild(b);
+      })(k);
+      box.appendChild(gn);
+      var e2 = el('div', 'ends'); e2.appendChild(el('span', '', '0 すすめない')); e2.appendChild(el('span', '', 'ぜひすすめたい 10'));
+      box.appendChild(e2);
+    } else if (q.type === 'single' || q.type === 'yesno') {
+      var opts = q.type === 'yesno' ? ['はい', 'いいえ'] : q.options;
+      box = el('div', 'choices' + (q.type === 'yesno' ? ' yn' : ''));
+      opts.forEach(function (o) {
+        var b = el('button', 'choice'); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+        b.appendChild(el('span', 'mk')); b.appendChild(el('span', '', o));
+        b.onclick = function () { pressOne(box, b); setAns(q, o); };
+        box.appendChild(b);
+      });
+    } else if (q.type === 'multi') {
+      box = el('div', 'choices');
+      var pk = [];
+      q.options.forEach(function (o) {
+        var b = el('button', 'choice multi'); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+        b.appendChild(el('span', 'mk')); b.appendChild(el('span', '', o));
+        b.onclick = function () {
+          var i = pk.indexOf(o);
+          if (i >= 0) pk.splice(i, 1); else pk.push(o);
+          b.setAttribute('aria-pressed', String(i < 0));
+          setAns(q, pk.length ? pk.slice() : null);
+        };
+        box.appendChild(b);
+      });
+    } else {
+      box = el('textarea'); box.maxLength = 1000; box.placeholder = 'ご自由にお書きください';
+      box.oninput = function () { setAns(q, box.value.trim() || null, true); };
+    }
+    return box;
+  }
+
+  function pressOne(box, btn) {
+    Array.prototype.forEach.call(box.children, function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+  }
+
+  function setAns(q, v, quiet) {
+    var first = q.main && ans[q.id] == null;
+    ans[q.id] = v;
+    cards[q.id].classList.remove('missing');
+    if (q.main) applyConditions();
+    $('bar').classList.add('show');
+    $('formErr').textContent = '';
+    updateProgress();
+    if (first && !quiet) {
+      var next = cards[q.id].nextElementSibling;
+      while (next && next.classList.contains('hidden')) next = next.nextElementSibling;
+      if (next) setTimeout(function () { next.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150);
+    }
+  }
+
+  function isLow() { return mainQ && ans[mainQ.id] != null && ans[mainQ.id] <= B.threshold; }
+  function visible(q) {
+    if (q.condition === 'always') return true;
+    if (!mainQ || ans[mainQ.id] == null) return false;
+    return q.condition === 'low' ? isLow() : !isLow();
+  }
+
+  function applyConditions() {
+    QS.forEach(function (q) {
+      var show = visible(q), c = cards[q.id], was = !c.classList.contains('hidden');
+      c.classList.toggle('hidden', !show);
+      if (show && !was) c.classList.add('appear');
+    });
+    if (B.contactEnabled) {
+      cc.classList.toggle('hidden', !isLow());
+      if (!isLow()) { $('wantsContact').checked = false; $('cfields').classList.remove('show'); }
+    }
+    numberCards();
+  }
+
+  function numberCards() {
+    var n = 0;
+    QS.forEach(function (q) {
+      var c = cards[q.id];
+      if (q.main) { c.querySelector('.qno').textContent = ''; return; }
+      if (!c.classList.contains('hidden')) c.querySelector('.qno').textContent = 'Q' + (++n);
+    });
+  }
+
+  function updateProgress() {
+    var vis = QS.filter(visible);
+    var done = vis.filter(function (q) { return ans[q.id] != null; }).length;
+    $('prog').style.width = (vis.length ? done / vis.length * 100 : 100) + '%';
+  }
+
+  function submit() {
+    var miss = QS.filter(function (q) { return visible(q) && q.required && ans[q.id] == null; });
+    if (miss.length) {
+      miss.forEach(function (q) { cards[q.id].classList.add('missing'); });
+      $('formErr').textContent = '必須の質問にお答えください（' + miss.length + '問）';
+      cards[miss[0].id].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    var wants = B.contactEnabled && isLow() && $('wantsContact').checked;
+    if (wants && !$('ccontact').value.trim()) {
+      $('formErr').textContent = 'ご連絡先を入力してください。';
+      $('ccontact').focus();
+      return;
+    }
+    var payload = { storeCode: B.storeCode, kind: B.kind, answers: {}, staff: $('staff') ? $('staff').value : '', wantsContact: !!wants,
+      name: wants ? $('cname').value : '', contact: wants ? $('ccontact').value : '', website: $('website').value };
+    QS.forEach(function (q) { if (visible(q) && ans[q.id] != null) payload.answers[q.id] = ans[q.id]; });
+
+    var btn = $('submitBtn');
+    btn.disabled = true; btn.textContent = '送信しています…';
+    call('submitSurvey', payload).then(function () {
+      try { localStorage.setItem(DUP_KEY, String(Date.now())); } catch (e) { /* 何もしない */ }
+      done(wants);
+    }).catch(function (err) {
+      btn.disabled = false; btn.textContent = '送信する';
+      $('formErr').textContent = err && err.message ? err.message : '送信できませんでした。電波の良い場所でもう一度お試しください。';
+    });
+  }
+
+  function done(wants) {
+    $('bar').classList.remove('show');
+    wrap.innerHTML = '';
+    var low = isLow();
+    var c = el('div', 'card center');
+    c.appendChild(el('div', 'done-icon', low ? '🙇' : '😊'));
+    c.appendChild(el('h1', '', low ? '貴重なご意見をありがとうございました' : 'ありがとうございました！'));
+    c.appendChild(el('p', '', low ? (wants ? '店舗の責任者が内容を確認し、あらためてご連絡いたします。' : B.thanksLow) : B.thanksHigh));
+    wrap.appendChild(c);
+    window.scrollTo(0, 0);
+  }
+
+  function call(fn, arg) {
+    return new Promise(function (resolve, reject) {
+      if (API) {
+        // 外部ページから送信（Googleのログイン情報は送らない）
+        fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ fn: fn, p: arg }) })
+          .then(function (r) { return r.json(); })
+          .then(function (res) { if (res && res.ok) resolve(res); else reject(new Error(res && res.message || '送信できませんでした。')); })
+          .catch(function () { reject(new Error('送信できませんでした。電波の良い場所でもう一度お試しください。')); });
+        return;
+      }
+      if (IS_GAS) { google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](arg); return; }
+      console.log('[プレビュー] 送信内容', JSON.stringify(arg));
+      setTimeout(resolve, 400);
+    });
+  }
+
+  function demoBoot() {
+    var p = new URLSearchParams(location.search);
+    var style = { number: '数字（シンプル）', star: '星（シンプル）' }[p.get('style')] || '顔（ポップ）';
+    var store = { a: ['ARFA-CHIBA', 'FIAT／ABARTH／Alfa Romeo 千葉'], p: ['PC-KASHIWANOHA', 'ポルシェセンター柏の葉'] }[p.get('st')] || ['JP-CHIBA', 'Jeep 千葉'];
+    return { ok: true, company: '株式会社ファミリー', greeting: '本日はご来店いただき、ありがとうございました。', storeCode: store[0], storeName: store[1],
+      kind: p.get('k') || '', kinds: { sales: 'セールス', service: '整備' }, style: style,
+      staff: [], presetStaff: '', threshold: 3, contactEnabled: true, dupHours: 0,
+      thanksHigh: 'いただいた声は、スタッフの大きな励みになります。またのご来店を心よりお待ちしております。',
+      thanksLow: '店舗の責任者が内容を確認し、改善に取り組みます。ご不便をおかけし申し訳ございませんでした。',
+      questions: [
+        { id: 'Q01', text: '本日の当店の対応は、総合的にいかがでしたか？', type: 'rating', scale: 5, labels: [], options: [], required: true, condition: 'always', main: true, target: '共通' },
+        { id: 'Q03', text: 'スタッフの対応（丁寧さ・親しみやすさ）はいかがでしたか？', type: 'rating', scale: 5, labels: [], options: [], required: true, condition: 'always', target: '共通' },
+        { id: 'Q10', text: 'スタッフの身だしなみはいかがでしたか？', type: 'rating', scale: 5, labels: [], options: [], required: true, condition: 'always', target: '共通' },
+        { id: 'Q09', text: '店舗（ショールーム・お手洗いなど）の清潔さはいかがでしたか？', type: 'rating', scale: 5, labels: [], options: [], required: true, condition: 'always', target: '共通' },
+        { id: 'Q02', text: 'ご予約やお問い合わせは、しやすかったですか？', type: 'rating', scale: 5, labels: [], options: [], required: true, condition: 'always', target: '整備' },
+        { id: 'Q04', text: '作業内容や費用の説明は、わかりやすかったですか？', type: 'rating', scale: 5, labels: [], options: [], required: true, condition: 'always', target: '整備' },
+        { id: 'Q05', text: 'お引き渡しのときの、お車のきれいさはいかがでしたか？', type: 'rating', scale: 5, labels: [], options: [], required: true, condition: 'always', target: '整備' },
+        { id: 'Q06', text: 'お約束の時間どおりにお引き渡しできましたか？', type: 'single', options: ['時間どおりだった', '少し遅れた', '大きく遅れた'], required: false, condition: 'always', target: '整備' },
+        { id: 'Q11', text: '商談のときの、お車やお見積りの説明はわかりやすかったですか？', type: 'rating', scale: 5, labels: [], options: [], required: true, condition: 'always', target: 'セールス' },
+        { id: 'Q12', text: 'ご納車のときの、操作方法や保証の説明はわかりやすかったですか？', type: 'rating', scale: 5, labels: [], options: [], required: true, condition: 'always', target: 'セールス' },
+        { id: 'Q13', text: 'ご納車のときの、お車の仕上がり（きれいさ）はいかがでしたか？', type: 'rating', scale: 5, labels: [], options: [], required: true, condition: 'always', target: 'セールス' },
+        { id: 'Q14', text: 'ご納車の日程や時間は、お約束どおりでしたか？', type: 'single', options: ['お約束どおりだった', '少し遅れた', '大きく遅れた'], required: false, condition: 'always', target: 'セールス' },
+        { id: 'Q15', text: '受付の待ち時間はいかがでしたか？（7段階の見本）', type: 'rating', scale: 7, labels: [], options: [], required: false, condition: 'always', target: '整備' },
+        { id: 'Q07', text: 'この店舗を、ご家族やご友人にすすめたいと思いますか？', type: 'nps', options: [], required: false, condition: 'always', target: '共通' },
+        { id: 'Q08', text: 'ほかにお気づきの点があれば、お聞かせください。', type: 'text', options: [], required: false, condition: 'always', target: '共通' }
+      ] };
+  }
+}
+</script>
+</body>
+</html>
