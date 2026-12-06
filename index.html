@@ -89,6 +89,8 @@
   .check input { width:22px; height:22px; margin:1px 0 0; accent-color:var(--accent); flex:none; }
   .cfields { display:none; margin-top:14px; gap:10px; }
   .cfields.show { display:grid; }
+  .namecard .check { font-weight:400; font-size:14px; margin-top:12px; color:var(--sub); }
+  .namecard input[type=text]:disabled { background:#f0f2f5; color:#9aa3b2; }
   .fine { font-size:12px; color:var(--sub); line-height:1.6; margin:10px 0 0; }
   .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
   .bar { position:fixed; left:0; right:0; bottom:0; background:rgba(245,246,248,.96); border-top:1px solid var(--line);
@@ -236,6 +238,14 @@ function csMain(B, API) {
 
     var form = el('div');
     wrap.appendChild(form);
+    if (B.nameEnabled) {
+      var nc = el('div', 'card namecard'); nc.id = 'nameCard';
+      nc.innerHTML = '<div class="qhead"><span class="req">必須</span></div><div class="qtext">お名前</div>' +
+        '<input type="text" id="custName" maxlength="50" autocomplete="name" placeholder="例：山田 太郎">' +
+        '<label class="check"><input type="checkbox" id="anon"><span>匿名で回答する（お名前を入力しない）</span></label>' +
+        '<p class="fine">お名前は、いただいたご意見への対応のためだけに使います。</p>';
+      form.appendChild(nc);
+    }
     QS.forEach(function (q) {
       if (q.main) mainQ = q;
       var card = el('div', 'card' + (q.main ? ' main' : '') + (q.condition !== 'always' ? ' hidden' : ''));
@@ -265,14 +275,16 @@ function csMain(B, API) {
 
     cc = el('div', 'card contact hidden');
     cc.innerHTML = '<label class="check"><input type="checkbox" id="wantsContact"><span>店舗の責任者からの連絡を希望する</span></label>' +
-      '<div class="cfields" id="cfields"><input type="text" id="cname" maxlength="50" autocomplete="name" placeholder="お名前（任意）">' +
+      '<div class="cfields" id="cfields">' + (B.nameEnabled ? '' : '<input type="text" id="cname" maxlength="50" autocomplete="name" placeholder="お名前（任意）">') +
       '<input type="text" id="ccontact" maxlength="100" autocomplete="tel" placeholder="お電話番号 または メールアドレス"></div>' +
       '<p class="fine">いただいたお名前・ご連絡先は、このご意見への対応のためだけに使い、一定期間が過ぎたら削除します。</p>';
     if (B.contactEnabled) form.appendChild(cc);
     var hp = el('div', 'hp'); hp.setAttribute('aria-hidden', 'true');
     hp.innerHTML = '<input type="text" id="website" tabindex="-1" autocomplete="off">';
     form.appendChild(hp);
-    wrap.appendChild(el('footer', '', '回答は匿名です（ご連絡を希望された場合を除く）'));
+    wrap.appendChild(el('footer', '', B.nameEnabled ? '「匿名で回答する」を選ぶと、お名前なしで回答できます' : '回答は匿名です（ご連絡を希望された場合を除く）'));
+    if (anon) anon.addEventListener('change', function () { custName.disabled = this.checked; if (this.checked) custName.value = ''; nameCard.classList.remove('missing'); });
+    if (custName) custName.addEventListener('input', function () { nameCard.classList.remove('missing'); });
 
     if ($('wantsContact')) $('wantsContact').addEventListener('change', function () { $('cfields').classList.toggle('show', this.checked); });
     numberCards();
@@ -413,6 +425,14 @@ function csMain(B, API) {
       cards[miss[0].id].scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
+    var anon = B.nameEnabled && $('anon').checked;
+    var custName = B.nameEnabled && !anon ? $('custName').value.trim() : '';
+    if (B.nameEnabled && !anon && !custName) {
+      $('nameCard').classList.add('missing');
+      $('formErr').textContent = 'お名前を入力するか、「匿名で回答する」を選んでください。';
+      $('nameCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     var wants = B.contactEnabled && isLow() && $('wantsContact').checked;
     if (wants && !$('ccontact').value.trim()) {
       $('formErr').textContent = 'ご連絡先を入力してください。';
@@ -420,7 +440,7 @@ function csMain(B, API) {
       return;
     }
     var payload = { storeCode: B.storeCode, kind: B.kind, answers: {}, staff: $('staff') ? $('staff').value : '', wantsContact: !!wants,
-      name: wants ? $('cname').value : '', contact: wants ? $('ccontact').value : '', website: $('website').value };
+      name: B.nameEnabled ? custName : (wants ? $('cname').value : ''), anonymous: !!anon, contact: wants ? $('ccontact').value : '', website: $('website').value };
     QS.forEach(function (q) { if (visible(q) && ans[q.id] != null) payload.answers[q.id] = ans[q.id]; });
 
     var btn = $('submitBtn');
@@ -468,7 +488,7 @@ function csMain(B, API) {
     var store = { a: ['ARFA-CHIBA', 'FIAT／ABARTH／Alfa Romeo 千葉'], p: ['PC-KASHIWANOHA', 'ポルシェセンター柏の葉'] }[p.get('st')] || ['JP-CHIBA', 'Jeep 千葉'];
     return { ok: true, company: '株式会社ファミリー', greeting: '本日はご来店いただき、ありがとうございました。', storeCode: store[0], storeName: store[1],
       kind: p.get('k') || '', kinds: { sales: 'セールス', service: '整備' }, style: style,
-      staff: [], presetStaff: '', threshold: 3, contactEnabled: true, dupHours: 0,
+      staff: [], presetStaff: '', threshold: 3, contactEnabled: true, nameEnabled: p.get('noname') ? false : true, dupHours: 0,
       thanksHigh: 'いただいた声は、スタッフの大きな励みになります。またのご来店を心よりお待ちしております。',
       thanksLow: '店舗の責任者が内容を確認し、改善に取り組みます。ご不便をおかけし申し訳ございませんでした。',
       questions: [
